@@ -1,6 +1,6 @@
 import asyncio
 import json
-from typing import TYPE_CHECKING, Optional, Callable, AsyncGenerator, Any
+from typing import TYPE_CHECKING, Optional, AsyncGenerator, Any
 
 from openai import AsyncOpenAI
 from openai.types import Reasoning
@@ -8,16 +8,16 @@ from openai.types.responses import ResponseInputParam, ResponseTextConfigParam, 
     ResponseOutputItem
 from pydantic import ValidationError
 
+from fast_agents import Tool
 from fast_agents.exceptions import MaxTurnsReachedException, RefusalException, InvalidJSONResponseException, \
     InvalidPydanticSchemaResponseException, StreamingFailedException
-from fast_agents.helpers.input_filters import filter_ids, filter_status
+from fast_agents.helpers.input_filters import to_api_item
 from fast_agents.helpers.llm_context_helper import gather_contexts
 from fast_agents.helpers.schema_helper import format_parameters
 from fast_agents.helpers.tokenisor import num_tokens_from_string
 from fast_agents.run_context import RunContext
 from fast_agents.run_pipeline import RunPipeline
 from fast_agents.tool_response import ToolResponse
-from fast_agents import Tool
 
 if TYPE_CHECKING:
     from fast_agents.agent import Agent
@@ -113,7 +113,7 @@ class Thread:
         if contexts:
             selected_inputs.insert(0, {"role": "system", "content": contexts})
 
-        return filter_ids(filter_status(selected_inputs))
+        return to_api_item(selected_inputs)
 
     def get_output_format(self) -> ResponseTextConfigParam:
         if output_type := self.agent.output_type:
@@ -241,7 +241,7 @@ class Thread:
             temperature=self.agent.temperature,
             truncation="auto",
             text=self.get_output_format(),
-            prompt_cache_key=self.prompt_cache_key,
+            # prompt_cache_key=self.prompt_cache_key,   # Stream does not support prompt_cache_key
             store=False,
             reasoning=Reasoning(effort=self.agent.reasoning_effort) if getattr(self.agent, 'reasoning_effort', None) else None,
         ) as s:

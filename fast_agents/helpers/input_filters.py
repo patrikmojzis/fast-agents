@@ -5,25 +5,23 @@ from openai.types.responses.response_input_param import Message
 
 from fast_agents.helpers.function_helper import response_to_dict
 
-def filter_status(input: ResponseInputParam) -> ResponseInputParam:
+
+def to_api_item(items: ResponseInputParam) -> ResponseInputParam:
     """
-    Remove any 'status' fields from input items as the Responses API does not accept them on input.
+    Remove any fields from input items as the Responses API does not accept them on input.
     """
-    filtered_input: ResponseInputParam = []
-    for item in input:
+    filtered_items = []
+    for item in items:
         item_dict = response_to_dict(item)
+
+        # Drop SDK-only or non-inputtable fields if present
+        item_dict.pop("parsed_arguments", None)
         item_dict.pop("status", None)
-        filtered_input.append(item_dict)
-
-    return filtered_input
-
-def filter_ids(input: ResponseInputParam) -> ResponseInputParam:
-    filtered_input: ResponseInputParam = []
-    for item in input:
-        item_dict = response_to_dict(item)
         item_dict.pop("id", None)
-        filtered_input.append(item_dict)
-    return filtered_input
+
+        filtered_items.append(item_dict)
+
+    return filtered_items
 
 def filter_input(input: ResponseInputParam, filters: list[Callable[[ResponseInputParam], ResponseInputParam]]) -> ResponseInputParam:
     for filter in filters:
