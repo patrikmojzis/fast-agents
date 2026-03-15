@@ -2,13 +2,6 @@ import asyncio
 import json
 from typing import TYPE_CHECKING, Optional, AsyncGenerator, Any
 
-from openai import AsyncOpenAI
-from openai.types import Reasoning
-from openai.types.responses import ResponseInputParam, ResponseTextConfigParam, ResponseFormatTextJSONSchemaConfigParam, \
-    ResponseOutputItem
-from pydantic import ValidationError
-
-from fast_agents import Tool
 from fast_agents.exceptions import MaxTurnsReachedException, RefusalException, InvalidJSONResponseException, \
     InvalidPydanticSchemaResponseException, StreamingFailedException
 from fast_agents.helpers.input_filters import to_api_item
@@ -17,7 +10,13 @@ from fast_agents.helpers.schema_helper import format_parameters
 from fast_agents.helpers.tokenisor import num_tokens_from_string
 from fast_agents.run_context import RunContext
 from fast_agents.run_pipeline import RunPipeline
+from fast_agents.tool import Tool
 from fast_agents.tool_response import ToolResponse
+from openai import AsyncOpenAI
+from openai.types import Reasoning
+from openai.types.responses import ResponseInputParam, ResponseTextConfigParam, ResponseFormatTextJSONSchemaConfigParam, \
+    ResponseOutputItem
+from pydantic import ValidationError
 
 if TYPE_CHECKING:
     from fast_agents.agent import Agent
