@@ -28,3 +28,13 @@ def string_to_user_message(message: str) -> ResponseInputItemParam:
             }
         ]
     }
+
+
+def merge_dicts(cls, base: dict, overrides: dict) -> dict:
+    merged = dict(base)
+    for key, value in overrides.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = cls._merge_dicts(merged[key], value)
+        else:
+            merged[key] = value
+    return merged

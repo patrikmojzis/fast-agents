@@ -7,21 +7,21 @@ and transformation, async/await support, and type-safe Pydantic models.
 """
 
 from fast_agents.agent import Agent
-from fast_agents.tool import Tool
-from fast_agents.tool_response import ToolResponse
-from fast_validation import Schema, ValidatorRule, ValidationRuleException
-from fast_agents.thread import Thread
-from fast_agents.run_context import RunContext
-from fast_agents.llm_context import LlmContext
-from fast_agents.hook import Hook
 from fast_agents.exceptions import (
     ToolValidationException,
     MaxTurnsReachedException,
     RefusalException,
     InvalidJSONResponseException,
     InvalidPydanticSchemaResponseException,
+    RealtimeSessionException,
 )
-
+from fast_agents.hook import Hook
+from fast_agents.llm_context import LlmContext
+from fast_agents.run_context import RunContext
+from fast_agents.thread import Thread
+from fast_agents.tool import Tool
+from fast_agents.tool_response import ToolResponse
+from fast_validation import Schema, ValidatorRule, ValidationRuleException
 
 __version__ = "0.1.0"
 __author__ = "Patrik Mojzis"
@@ -47,6 +47,7 @@ __all__ = [
     "RefusalException",
     "InvalidJSONResponseException",
     "InvalidPydanticSchemaResponseException",
+    "RealtimeSessionException",
     
     # Package metadata
     "__version__",

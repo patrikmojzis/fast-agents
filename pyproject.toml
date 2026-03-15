@@ -26,6 +26,7 @@ classifiers = [
 dependencies = [
     "pydantic>=2.0.0",
     "openai>=1.99.9",
+    "httpx>=0.27.0",
     "tiktoken>=0.11.0",
     "fast-validation @ git+https://github.com/patrikmojzis/fast-validation.git",
     "textual>=0.50.0"
