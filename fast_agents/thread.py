@@ -12,7 +12,7 @@ from fast_agents.run_context import RunContext
 from fast_agents.run_pipeline import RunPipeline
 from fast_agents.tool import Tool
 from fast_agents.tool_response import ToolResponse
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, NOT_GIVEN
 from openai.types import Reasoning
 from openai.types.responses import ResponseInputParam, ResponseTextConfigParam, ResponseFormatTextJSONSchemaConfigParam, \
     ResponseOutputItem
@@ -186,7 +186,7 @@ class Thread:
             instructions=self.agent.instructions,
             input=run_input,
             tools=self.tool_definitions(),
-            temperature=self.agent.temperature,
+            temperature=self.agent.temperature if self.agent.temperature is not None else NOT_GIVEN,
             truncation="auto",
             text=self.get_output_format(),
             prompt_cache_key=self.prompt_cache_key,
@@ -237,7 +237,7 @@ class Thread:
             instructions=self.agent.instructions,
             input=run_input,
             tools=self.tool_definitions(),
-            temperature=self.agent.temperature,
+            temperature=self.agent.temperature if self.agent.temperature is not None else NOT_GIVEN,
             truncation="auto",
             text=self.get_output_format(),
             # prompt_cache_key=self.prompt_cache_key,   # Stream does not support prompt_cache_key

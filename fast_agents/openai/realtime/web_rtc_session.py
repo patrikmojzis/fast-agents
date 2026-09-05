@@ -40,6 +40,9 @@ class WebRTCSession:
             }
         }
 
+        if self.agent.reasoning_effort is not None:
+            config["reasoning"] = {"effort": self.agent.reasoning_effort}
+
         if self.agent.instructions:
             config["instructions"] = self.agent.instructions
 

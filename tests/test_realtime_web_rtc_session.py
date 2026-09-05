@@ -24,98 +24,111 @@ class EchoTool(Tool):
         return kwargs
 
 
+@pytest.fixture
+def mock_http(monkeypatch):
+    client_class = httpx.AsyncClient
+
+    def install(handler):
+        monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+        monkeypatch.setattr(
+            httpx, "AsyncClient",
+            lambda: client_class(transport=httpx.MockTransport(handler)),
+        )
+
+    return install
+
+
 @pytest.mark.asyncio
-async def test_get_ephemeral_key_builds_session_config_and_calls_endpoint():
+@pytest.mark.parametrize("model,effort", [
+    ("gpt-realtime", None),
+    ("gpt-realtime-2.1", "low"),
+    ("gpt-realtime-2.1", "high"),
+])
+async def test_get_ephemeral_key_builds_session_config_and_calls_endpoint(mock_http, model, effort):
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.method == "POST"
-        assert request.url == httpx.URL(
-            "https://api.openai.com/v1/realtime/client_secrets"
-        )
+        assert request.url == httpx.URL("https://api.openai.com/v1/realtime/client_secrets")
         payload = json.loads(request.read())
         session = payload["session"]
         assert session["type"] == "realtime"
-        assert session["model"] == "gpt-realtime"
+        assert session["model"] == model
         assert session["instructions"] == "Say hi"
         assert session["audio"]["output"]["voice"] == "marin"
         assert session["tools"][0]["name"] == "echo"
+        if effort is None:
+            assert "reasoning" not in session
+        else:
+            assert session["reasoning"] == {"effort": effort}
         return httpx.Response(200, json={"value": "ek_test", "expires_at": 123})
 
-    transport = httpx.MockTransport(handler)
+    mock_http(handler)
     agent = RealtimeAgent(
         instructions="Say hi",
-        model="gpt-realtime",
+        model=model,
+        reasoning_effort=effort,
         tools=[EchoTool()],
         voice="marin",
     )
-    session = WebRTCSession(agent, api_key="sk-test", http_transport=transport)
 
-    data = await session.get_ephemeral_key()
+    data = await WebRTCSession(agent).get_ephemeral_key()
     assert data["value"] == "ek_test"
 
 
 @pytest.mark.asyncio
-async def test_get_ephemeral_key_raises_on_http_error():
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(401, json={"error": "unauthorized"})
-
-    transport = httpx.MockTransport(handler)
-    agent = RealtimeAgent(
-        instructions="Say hi",
-        model="gpt-realtime",
-        tools=[],
-        voice="marin",
-    )
-    session = WebRTCSession(agent, api_key="sk-test", http_transport=transport)
+async def test_get_ephemeral_key_raises_on_http_error(mock_http):
+    mock_http(lambda request: httpx.Response(401, json={"error": "unauthorized"}))
 
     with pytest.raises(RealtimeSessionException):
-        await session.get_ephemeral_key()
+        await WebRTCSession(RealtimeAgent()).get_ephemeral_key()
 
 
 @pytest.mark.asyncio
-async def test_create_sdp_call_returns_sdp_and_call_id():
+async def test_create_sdp_call_returns_sdp(mock_http):
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.method == "POST"
         assert request.url == httpx.URL("https://api.openai.com/v1/realtime/calls")
         body = request.read()
         assert b"v=0" in body
-        assert b"gpt-realtime" in body
+        assert b"gpt-realtime-2.1" in body
+        assert b'"reasoning": {"effort": "low"}' in body
         assert b"application/sdp" in body
-        return httpx.Response(
-            201,
-            text="sdp-answer",
-            headers={"Location": "https://api.openai.com/v1/realtime/calls/call_123"},
-        )
+        return httpx.Response(201, text="sdp-answer")
 
-    transport = httpx.MockTransport(handler)
-    agent = RealtimeAgent(
-        instructions="Say hi",
-        model="gpt-realtime",
-        tools=[],
-        voice="marin",
-    )
-    session = WebRTCSession(agent, api_key="sk-test", http_transport=transport)
+    mock_http(handler)
+    agent = RealtimeAgent(model="gpt-realtime-2.1", reasoning_effort="low")
 
-    result = await session.create_sdp_call("v=0")
-    assert result["sdp"] == "sdp-answer"
-    assert result["call_id"] == "call_123"
+    assert await WebRTCSession(agent).create_sdp_call("v=0") == "sdp-answer"
+
+
+def test_session_overrides_preserve_other_audio_settings_and_agent_defaults():
+    session = WebRTCSession(RealtimeAgent(
+        model="gpt-realtime-2.1", reasoning_effort="low", voice="marin", speed=1.15,
+    ))
+    defaults = session.build_session_config()
+    config = session.build_session_config({
+        "reasoning": {"effort": "medium"},
+        "audio": {"output": {"speed": 1.3}},
+    })
+
+    assert config["reasoning"] == {"effort": "medium"}
+    assert config["audio"]["output"] == {"voice": "marin", "speed": 1.3}
+    assert config["audio"]["input"] == defaults["audio"]["input"]
+    assert session.build_session_config() == defaults
 
 
 @pytest.mark.asyncio
 @pytest.mark.integration
 async def test_live_create_sdp_call():
-    api_key = os.getenv("OPENAI_API_KEY")
     sdp_payload = os.getenv("TEST_SDP_PAYLOAD", TEST_SDP_PAYLOAD)
-    if not api_key or not sdp_payload:
+    if not os.getenv("OPENAI_API_KEY") or not sdp_payload:
         pytest.skip("Set OPENAI_API_KEY and TEST_SDP_PAYLOAD to run live test.")
 
     agent = RealtimeAgent(
         instructions="Say hi",
-        model="gpt-realtime",
-        tools=[],
+        model="gpt-realtime-2.1",
+        reasoning_effort="low",
         voice="marin",
     )
-    session = WebRTCSession(agent, api_key=api_key)
-
-    result = await session.create_sdp_call(sdp_payload)
-    assert isinstance(result.get("sdp"), str)
-    assert result["sdp"]
+    result = await WebRTCSession(agent).create_sdp_call(sdp_payload)
+    assert isinstance(result, str)
+    assert result
