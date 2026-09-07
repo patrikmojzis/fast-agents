@@ -8,7 +8,9 @@ def response_to_dict(item: Any) -> dict:
     if isinstance(item, dict):
         return item
     elif hasattr(item, 'model_dump'):
-        return item.model_dump()
+        # Replay SDK objects with API field names (e.g. async, not async_).
+        # Do not invent optional fields absent from the original response.
+        return item.model_dump(by_alias=True, exclude_unset=True)
     elif hasattr(item, '__dict__'):
         return vars(item)
     elif hasattr(item, '__iter__') and not isinstance(item, str):
