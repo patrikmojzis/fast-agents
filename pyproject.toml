@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fast-agents"
-version = "0.1.0"
+version = "0.2.0"
 description = "A clean, standalone AI framework package for building AI agents"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -57,6 +57,9 @@ include = ["fast_agents*"]
 [tool.black]
 line-length = 88
 target-version = ['py312']
+
+[tool.pytest.ini_options]
+markers = ["integration: uses live external services"]
 
 [tool.isort]
 profile = "black"

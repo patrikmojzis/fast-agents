@@ -9,6 +9,10 @@ from fast_agents import Agent, Tool, ToolResponse
 from pydantic import BaseModel
 
 
+class NoArgs(BaseModel):
+    pass
+
+
 class TestAgent:
     """Test cases for the Agent class."""
 
@@ -30,6 +34,7 @@ class TestAgent:
         class TestTool(Tool):
             name = "test_tool"
             description = "A test tool"
+            schema = NoArgs
             
             async def handle(self, **kwargs) -> ToolResponse:
                 return ToolResponse(output="test")
@@ -88,6 +93,7 @@ class TestAgent:
         class DummyTool(Tool):
             name = "dummy"
             description = "dummy tool"
+            schema = NoArgs
             
             async def handle(self, **kwargs) -> ToolResponse:
                 return ToolResponse(output="dummy")

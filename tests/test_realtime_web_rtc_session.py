@@ -82,6 +82,46 @@ async def test_get_ephemeral_key_raises_on_http_error(mock_http):
         await WebRTCSession(RealtimeAgent()).get_ephemeral_key()
 
 
+def test_transcription_is_language_neutral_by_default_and_can_be_disabled():
+    agent = RealtimeAgent()
+    default = WebRTCSession(agent).build_session_config()
+    assert default["audio"]["input"]["transcription"] == {"model": "gpt-live-transcribe"}
+    disabled = WebRTCSession(agent, transcription_enabled=False).build_session_config()
+    assert "transcription" not in disabled["audio"]["input"]
+
+
+def test_transcription_settings_are_isolated_and_replaced_as_a_unit():
+    settings = {"model": "gpt-live-transcribe", "languages": ["fr"], "keywords": ["Paris"]}
+    session = WebRTCSession(RealtimeAgent(), transcription=settings)
+    settings["languages"].append("en")
+    session.build_session_config()["audio"]["input"]["transcription"]["keywords"].clear()
+    override = {"model": "another-model", "language": "de"}
+    config = session.build_session_config({"audio": {"input": {"transcription": override}}})
+    assert config["audio"]["input"]["transcription"] == override
+    assert session.build_session_config()["audio"]["input"]["transcription"] == {
+        "model": "gpt-live-transcribe", "languages": ["fr"], "keywords": ["Paris"],
+    }
+
+
+@pytest.mark.asyncio
+async def test_custom_transcription_reaches_both_webrtc_endpoints(mock_http):
+    settings = {"model": "gpt-live-transcribe", "languages": ["en", "es"]}
+
+    def handler(request):
+        if request.url.path == "/v1/realtime/client_secrets":
+            session = json.loads(request.read())["session"]
+            assert session["audio"]["input"]["transcription"] == settings
+            return httpx.Response(200, json={"value": "ek_test"})
+        assert request.url.path == "/v1/realtime/calls"
+        assert json.dumps(settings).encode() in request.read()
+        return httpx.Response(201, text="sdp-answer")
+
+    mock_http(handler)
+    session = WebRTCSession(RealtimeAgent(), transcription=settings)
+    assert (await session.get_ephemeral_key())["value"] == "ek_test"
+    assert await session.create_sdp_call("v=0") == "sdp-answer"
+
+
 @pytest.mark.asyncio
 async def test_create_sdp_call_returns_sdp(mock_http):
     def handler(request: httpx.Request) -> httpx.Response:

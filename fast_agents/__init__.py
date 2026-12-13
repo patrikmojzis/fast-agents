@@ -23,7 +23,7 @@ from fast_agents.tool import Tool
 from fast_agents.tool_response import ToolResponse
 from fast_validation import Schema, ValidatorRule, ValidationRuleException
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __author__ = "Patrik Mojzis"
 __email__ = "patrikm53@gmail.com"
 

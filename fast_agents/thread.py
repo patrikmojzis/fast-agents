@@ -104,7 +104,7 @@ class Thread:
                 else:
                     break
         else:
-            selected_inputs = self.input
+            selected_inputs = self.input.copy()
         
         # Combine contexts (at start) with selected input messages
         contexts = await gather_contexts(self.llm_contexts) if self.llm_contexts else None

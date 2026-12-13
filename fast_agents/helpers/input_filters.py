@@ -12,7 +12,7 @@ def to_api_item(items: ResponseInputParam) -> ResponseInputParam:
     """
     filtered_items = []
     for item in items:
-        item_dict = response_to_dict(item)
+        item_dict = response_to_dict(item).copy()
 
         # Drop SDK-only or non-inputtable fields if present
         item_dict.pop("parsed_arguments", None)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+from copy import deepcopy
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -19,10 +20,14 @@ class WebRTCSession:
             agent: "RealtimeAgent",
             *,
             transcription_enabled: bool = True,
-
+            transcription: dict[str, Any] | None = None,
     ):
+        """Pass the complete OpenAI input transcription settings for this session."""
         self.agent = agent
         self.transcription_enabled = transcription_enabled
+        self.transcription = deepcopy(transcription) if transcription is not None else {
+            "model": "gpt-live-transcribe"
+        }
 
     def build_session_config(self, overrides: dict | None = None) -> dict:
         config: dict[str, Any] = {
@@ -61,11 +66,12 @@ class WebRTCSession:
         if speed:
             config.setdefault("audio", {}).setdefault("output", {})["speed"] = speed
 
-        if self.transcription_enabled:
-            config.setdefault("audio", {}).setdefault("input", {})["transcription"] = { "model": "whisper-1", "language": "sk" }
-
         if overrides:
             config = merge_dicts(config, overrides)
+
+        # A transcription override replaces all model-specific settings, including language hints.
+        if self.transcription_enabled:
+            config["audio"]["input"].setdefault("transcription", deepcopy(self.transcription))
 
         return config
 
@@ -96,7 +102,6 @@ class WebRTCSession:
                 )
                 response.raise_for_status()
         except httpx.HTTPStatusError as exc:
-            print(exc.response.text)
             raise RealtimeSessionException(
                 "Failed to create client secret.",
                 status_code=exc.response.status_code,

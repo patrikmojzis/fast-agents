@@ -39,10 +39,13 @@ class TestTool:
     @pytest.mark.asyncio
     async def test_tool_handle_method(self):
         """Test tool handle method execution."""
+        class EchoArgs(BaseModel):
+            message: str
         
         class EchoTool(Tool):
             name = "echo_tool"
             description = "Echoes input"
+            schema = EchoArgs
             
             async def handle(self, message: str = "default", **kwargs) -> ToolResponse:
                 return ToolResponse(output=f"Echo: {message}")
@@ -57,10 +60,13 @@ class TestTool:
     @pytest.mark.asyncio
     async def test_tool_error_response(self):
         """Test tool error handling."""
+        class NoArgs(BaseModel):
+            pass
         
         class ErrorTool(Tool):
             name = "error_tool"
             description = "Always errors"
+            schema = NoArgs
             
             async def handle(self, **kwargs) -> ToolResponse:
                 return ToolResponse(output="Something went wrong", is_error=True)
